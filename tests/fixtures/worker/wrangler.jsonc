@@ -1,0 +1,12 @@
+{
+  // Comments and trailing commas are valid in wrangler.jsonc.
+  "name": "fixture-worker",
+  "main": "src/index.ts",
+  "account_id": "fixture-account",
+  "env": {
+    "dev": {},
+    "prd": {
+      "name": "fixture-worker-production",
+    },
+  },
+}

@@ -27,4 +27,19 @@ jobs:
         run: git diff --exit-code -- dist
 
       - name: Run the action
+        id: action
         uses: ./
+        with:
+          wrangler_config: tests/fixtures/worker/wrangler.jsonc
+          environment: prd
+          # Test-only key for tests/fixtures/worker/.env.prd.
+          private_key: 72ea61c1cf5d8bf0b87b89167af90e945da0bab45445ab8032a94d2ff5f61e3f
+          dry_run: true
+
+      - name: Check the action outputs
+        env:
+          WORKER_NAME: ${{ steps.action.outputs.worker_name }}
+          SECRET_NAMES: ${{ steps.action.outputs.secret_names }}
+        run: |
+          test "$WORKER_NAME" = fixture-worker-production
+          test "$SECRET_NAMES" = API_SECRET,PLAIN_VALUE

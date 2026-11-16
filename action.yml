@@ -1,10 +1,45 @@
 name: Cloudflare Worker dotenvx
-description: GitHub Action for dotenvx env values on a Cloudflare Worker
+description: Decrypt a dotenvx env file and put its values as Cloudflare Worker secrets
 author: kentrino
 
 branding:
   icon: cloud
   color: orange
+
+inputs:
+  wrangler_config:
+    description: Path to wrangler.json, wrangler.jsonc, or wrangler.toml. Defaults to the first one found in the working directory
+    required: false
+  environment:
+    description: Wrangler environment name (env.<environment>) that selects the target Worker
+    required: false
+  env_file:
+    description: Path to the dotenvx env file. Defaults to .env.<environment> (or .env) next to the wrangler config
+    required: false
+  private_key:
+    description: dotenvx private key. Defaults to DOTENV_PRIVATE_KEY_<SUFFIX> derived from the env file name
+    required: false
+  cloudflare_api_token:
+    description: Cloudflare API token. Defaults to CLOUDFLARE_API_TOKEN
+    required: false
+  cloudflare_global_api_key:
+    description: Cloudflare Global API Key, used when no API token is set. Defaults to CLOUDFLARE_GLOBAL_API_KEY or CLOUDFLARE_API_KEY
+    required: false
+  cloudflare_email:
+    description: Cloudflare account email for the Global API Key. Defaults to CLOUDFLARE_EMAIL
+    required: false
+  cloudflare_account_id:
+    description: Cloudflare account ID. Overrides account_id in the wrangler config. Defaults to CLOUDFLARE_ACCOUNT_ID
+    required: false
+  dry_run:
+    description: Decrypt and resolve the target without updating secrets
+    default: "false"
+
+outputs:
+  worker_name:
+    description: Resolved Worker name
+  secret_names:
+    description: Comma-separated names of the secrets
 
 runs:
   using: node24

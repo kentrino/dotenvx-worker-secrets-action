@@ -24,6 +24,10 @@ export default defineConfig({
       alwaysBundle: [/.*/],
       onlyBundle: false,
     },
+    inputOptions: {
+      // jsonc-parser's UMD main loads its modules with a require() the bundler cannot follow.
+      resolve: { mainFields: ["module", "main"] },
+    },
   },
   run: {
     cache: true,

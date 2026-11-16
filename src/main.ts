@@ -1,10 +1,88 @@
+import { readFile } from "node:fs/promises";
+import { basename, dirname, resolve } from "node:path";
 import * as core from "@actions/core";
+import { decryptEnv, parseEnv } from "@kentrino/dotenvx-lite";
+import { type CloudflareAuth, putWorkerSecret } from "./cloudflare.ts";
+import { findWranglerConfig, readWranglerConfig, resolveWorkerTarget } from "./wrangler-config.ts";
 
 export async function run(): Promise<void> {
   try {
-    core.info("cloudflare-worker-dotenvx-action");
+    const configPath = resolve(core.getInput("wrangler_config") || findWranglerConfig("."));
+    const environment = core.getInput("environment") || undefined;
+    const target = resolveWorkerTarget(await readWranglerConfig(configPath), environment);
+    const accountId =
+      core.getInput("cloudflare_account_id") ||
+      process.env.CLOUDFLARE_ACCOUNT_ID ||
+      target.accountId;
+    if (!accountId) {
+      throw new Error(
+        "Set account_id in wrangler config, cloudflare_account_id, or CLOUDFLARE_ACCOUNT_ID",
+      );
+    }
+
+    const envFile = core.getInput("env_file")
+      ? resolve(core.getInput("env_file"))
+      : resolve(dirname(configPath), environment ? `.env.${environment}` : ".env");
+    const privateKey = resolvePrivateKey(envFile);
+    const secrets = decryptEnv(parseEnv(await readFile(envFile, "utf8")), privateKey);
+    for (const value of Object.values(secrets)) core.setSecret(value);
+
+    const names = Object.keys(secrets);
+    core.info(`Worker: ${target.name} (account ${accountId})`);
+    core.info(`Env file: ${envFile}`);
+    core.info(`Secrets: ${names.join(", ") || "(none)"}`);
+    core.setOutput("worker_name", target.name);
+    core.setOutput("secret_names", names.join(","));
+
+    if (core.getBooleanInput("dry_run")) {
+      core.info("Dry run: skipped updating secrets");
+      return;
+    }
+
+    const auth = resolveAuth();
+    for (const [name, text] of Object.entries(secrets)) {
+      await putWorkerSecret({ auth, accountId, workerName: target.name, name, text });
+      core.info(`Updated secret ${name}`);
+    }
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    core.setFailed(message);
+    core.setFailed(error instanceof Error ? error.message : String(error));
   }
+}
+
+function resolvePrivateKey(envFile: string): string {
+  const keyName = privateKeyName(envFile);
+  const privateKey = core.getInput("private_key") || process.env[keyName];
+  if (!privateKey) throw new Error(`Set private_key or ${keyName}`);
+  core.setSecret(privateKey);
+  return privateKey;
+}
+
+export function privateKeyName(envFile: string): string {
+  const suffix = /^\.env\.(.+)$/.exec(basename(envFile))?.[1];
+  return suffix
+    ? `DOTENV_PRIVATE_KEY_${suffix.replace(/[^A-Za-z0-9]/g, "_").toUpperCase()}`
+    : "DOTENV_PRIVATE_KEY";
+}
+
+function resolveAuth(): CloudflareAuth {
+  const token = core.getInput("cloudflare_api_token") || process.env.CLOUDFLARE_API_TOKEN;
+  if (token) {
+    core.setSecret(token);
+    return { type: "token", token };
+  }
+
+  const key =
+    core.getInput("cloudflare_global_api_key") ||
+    process.env.CLOUDFLARE_GLOBAL_API_KEY ||
+    process.env.CLOUDFLARE_API_KEY;
+  const email = core.getInput("cloudflare_email") || process.env.CLOUDFLARE_EMAIL;
+  if (key && email) {
+    core.setSecret(key);
+    return { type: "global-key", key, email };
+  }
+  if (key)
+    throw new Error("cloudflare_email or CLOUDFLARE_EMAIL is required with a Global API Key");
+  throw new Error(
+    "Set cloudflare_api_token (CLOUDFLARE_API_TOKEN) or cloudflare_global_api_key (CLOUDFLARE_GLOBAL_API_KEY) with cloudflare_email",
+  );
 }

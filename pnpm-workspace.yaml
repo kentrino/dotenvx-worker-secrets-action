@@ -2,8 +2,11 @@ catalogMode: prefer
 
 catalog:
   "@actions/core": ^3.0.0
+  "@kentrino/dotenvx-lite": ^0.1.0
   "@types/node": ^24
+  jsonc-parser: ^3.3.1
   knip: ^6.32.0
+  smol-toml: ^1.9.1
   typescript: ^7.0.2
   vite: npm:@voidzero-dev/vite-plus-core@0.2.8
   vite-plus: 0.2.8
@@ -20,3 +23,6 @@ peerDependencyRules:
   allowedVersions:
     vite: "*"
     vitest: "*"
+
+minimumReleaseAgeExclude:
+  - "@kentrino/dotenvx-lite@0.1.0"
