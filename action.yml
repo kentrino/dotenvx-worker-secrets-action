@@ -1,0 +1,11 @@
+name: Cloudflare Worker dotenvx
+description: GitHub Action for dotenvx env values on a Cloudflare Worker
+author: kentrino
+
+branding:
+  icon: cloud
+  color: orange
+
+runs:
+  using: node24
+  main: dist/index.js

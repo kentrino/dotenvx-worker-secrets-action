@@ -1,0 +1,40 @@
+{
+  "name": "cloudflare-worker-dotenvx-action",
+  "version": "0.0.0",
+  "private": true,
+  "description": "GitHub Action for dotenvx env values on a Cloudflare Worker.",
+  "license": "MIT",
+  "author": "Kento Haneda",
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "check": "vp check",
+    "knip": "knip",
+    "prepare": "vp config",
+    "ready": "vp run check && vp run knip && vp test && vp run build",
+    "test": "vp test"
+  },
+  "dependencies": {
+    "@actions/core": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "knip": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "11.20.0",
+      "onFail": "download"
+    }
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "packageManager": "pnpm@11.20.0"
+}
