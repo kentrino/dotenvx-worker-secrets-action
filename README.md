@@ -16,13 +16,16 @@ GitHub Action that decrypts a dotenvx env file and stores each value as a Cloudf
 
 | Input                   | Default                                                                                 |
 | ----------------------- | --------------------------------------------------------------------------------------- |
-| `wrangler_config`       | `wrangler.json`, `wrangler.jsonc`, or `wrangler.toml` in the working directory          |
+| `working_directory`     | `.`                                                                                     |
+| `wrangler_config`       | `wrangler.json`, `wrangler.jsonc`, or `wrangler.toml` in `working_directory`            |
 | `environment`           | unset (use the top-level Worker)                                                        |
 | `env_file`              | `.env.<environment>` next to the wrangler config, or `.env` when `environment` is unset |
 | `private_key`           | `DOTENV_PRIVATE_KEY_<SUFFIX>` derived from the env file name                            |
 | `cloudflare_api_token`  | `CLOUDFLARE_API_TOKEN`                                                                  |
 | `cloudflare_account_id` | `CLOUDFLARE_ACCOUNT_ID`, then `account_id` in the wrangler config                       |
 | `dry_run`               | `false`                                                                                 |
+
+Explicit `wrangler_config` and `env_file` paths resolve against `working_directory`. When `env_file` is omitted, it is looked up next to the wrangler config instead.
 
 The Worker name follows the same rules as wrangler. With `environment`, the action uses `env.<environment>.name`, or `<name>-<environment>` when that name is unset. It fails when `env.<environment>` is missing from the config.
 

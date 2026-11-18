@@ -7,7 +7,11 @@ import { findWranglerConfig, readWranglerConfig, resolveWorkerTarget } from "./w
 
 export async function run(): Promise<void> {
   try {
-    const configPath = resolve(core.getInput("wrangler_config") || findWranglerConfig("."));
+    const workingDirectory = resolve(core.getInput("working_directory") || ".");
+    const configPath = resolve(
+      workingDirectory,
+      core.getInput("wrangler_config") || findWranglerConfig(workingDirectory),
+    );
     const environment = core.getInput("environment") || undefined;
     const target = resolveWorkerTarget(await readWranglerConfig(configPath), environment);
     const accountId =
@@ -21,7 +25,7 @@ export async function run(): Promise<void> {
     }
 
     const envFile = core.getInput("env_file")
-      ? resolve(core.getInput("env_file"))
+      ? resolve(workingDirectory, core.getInput("env_file"))
       : resolve(dirname(configPath), environment ? `.env.${environment}` : ".env");
     const { encrypted, plain } = splitEncrypted(parseEnv(await readFile(envFile, "utf8")));
     const privateKey = resolvePrivateKey(envFile);

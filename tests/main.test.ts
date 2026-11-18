@@ -94,6 +94,27 @@ describe("run", () => {
     expect(fetch.mock.calls[0]?.[1]?.headers).toMatchObject({ Authorization: "Bearer env-token" });
   });
 
+  it("resolves explicit paths against working_directory", async () => {
+    inputs.set("working_directory", FIXTURE_DIR);
+    inputs.set("wrangler_config", "wrangler.jsonc");
+    inputs.set("env_file", ".env.prd");
+
+    await run();
+
+    expect(core.setFailed).not.toHaveBeenCalled();
+    expect(core.info).toHaveBeenCalledWith(`Env file: ${resolve(FIXTURE_DIR, ".env.prd")}`);
+  });
+
+  it("finds the wrangler config in working_directory", async () => {
+    inputs.set("working_directory", FIXTURE_DIR);
+    inputs.delete("wrangler_config");
+
+    await run();
+
+    expect(core.setFailed).not.toHaveBeenCalled();
+    expect(core.setOutput).toHaveBeenCalledWith("worker_name", "fixture-worker-production");
+  });
+
   it("lets cloudflare_account_id override the wrangler config", async () => {
     inputs.set("cloudflare_account_id", "override-account");
 

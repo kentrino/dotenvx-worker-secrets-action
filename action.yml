@@ -7,14 +7,17 @@ branding:
   color: orange
 
 inputs:
+  working_directory:
+    description: Directory that relative wrangler_config and env_file paths resolve against
+    default: "."
   wrangler_config:
-    description: Path to wrangler.json, wrangler.jsonc, or wrangler.toml. Defaults to the first one found in the working directory
+    description: Path to wrangler.json, wrangler.jsonc, or wrangler.toml, relative to working_directory. Defaults to the first one found in working_directory
     required: false
   environment:
     description: Wrangler environment name (env.<environment>) that selects the target Worker
     required: false
   env_file:
-    description: Path to the dotenvx env file. Defaults to .env.<environment> (or .env) next to the wrangler config
+    description: Path to the dotenvx env file, relative to working_directory. Defaults to .env.<environment> (or .env) next to the wrangler config
     required: false
   private_key:
     description: dotenvx private key. Defaults to DOTENV_PRIVATE_KEY_<SUFFIX> derived from the env file name
