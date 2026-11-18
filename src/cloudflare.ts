@@ -6,25 +6,32 @@ export type CloudflareAuth =
   | { type: "token"; token: string }
   | { type: "global-key"; key: string; email: string };
 
-export interface PutSecretRequest {
+export interface PutSecretsRequest {
   auth: CloudflareAuth;
   accountId: string;
   workerName: string;
-  name: string;
-  text: string;
+  /** Secret values by name. Secrets missing from this map stay unchanged on the Worker. */
+  secrets: Record<string, string>;
 }
 
 interface CloudflareResponse {
   errors?: { code?: number; message?: string }[];
 }
 
-export async function putWorkerSecret(request: PutSecretRequest): Promise<void> {
-  const { auth, accountId, workerName, name, text } = request;
-  const url = `${API_BASE_URL}/accounts/${encodeURIComponent(accountId)}/workers/scripts/${encodeURIComponent(workerName)}/secrets`;
+/**
+ * Creates or updates secrets in one request, which deploys a single new Worker version.
+ * https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/secrets/methods/bulk_update/
+ */
+export async function putWorkerSecrets(request: PutSecretsRequest): Promise<void> {
+  const { auth, accountId, workerName, secrets } = request;
+  const url = `${API_BASE_URL}/accounts/${encodeURIComponent(accountId)}/workers/scripts/${encodeURIComponent(workerName)}/secrets-bulk`;
+  const body = Object.fromEntries(
+    Object.entries(secrets).map(([name, text]) => [name, { name, text, type: "secret_text" }]),
+  );
   const init: RequestInit = {
-    method: "PUT",
+    method: "PATCH",
     headers: { ...authHeaders(auth), "Content-Type": "application/json" },
-    body: JSON.stringify({ name, text, type: "secret_text" }),
+    body: JSON.stringify({ secrets: body }),
   };
 
   for (let attempt = 1; ; attempt++) {
@@ -35,7 +42,7 @@ export async function putWorkerSecret(request: PutSecretRequest): Promise<void> 
       continue;
     }
     throw new Error(
-      `Failed to put secret ${name} on ${workerName}: ${response.status} ${await describeErrors(response)}`,
+      `Failed to update secrets on ${workerName}: ${response.status} ${await describeErrors(response)}`,
     );
   }
 }

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import * as core from "@actions/core";
 import { decryptEnv, isDotenvPublicKey, isEncrypted, parseEnv } from "@kentrino/dotenvx-lite";
-import { type CloudflareAuth, putWorkerSecret } from "./cloudflare.ts";
+import { type CloudflareAuth, putWorkerSecrets } from "./cloudflare.ts";
 import { findWranglerConfig, readWranglerConfig, resolveWorkerTarget } from "./wrangler-config.ts";
 
 export async function run(): Promise<void> {
@@ -42,9 +42,9 @@ export async function run(): Promise<void> {
     }
 
     const auth = resolveAuth();
-    for (const [name, text] of Object.entries(secrets)) {
-      await putWorkerSecret({ auth, accountId, workerName: target.name, name, text });
-      core.info(`Updated secret ${name}`);
+    if (names.length) {
+      await putWorkerSecrets({ auth, accountId, workerName: target.name, secrets });
+      core.info(`Updated ${names.length} secret(s) on ${target.name}`);
     }
   } catch (error) {
     core.setFailed(error instanceof Error ? error.message : String(error));

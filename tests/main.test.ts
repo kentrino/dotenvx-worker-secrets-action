@@ -44,15 +44,22 @@ describe("run", () => {
     }));
   }
 
-  it("puts decrypted values as secrets on the environment's Worker", async () => {
+  it("puts decrypted values as secrets on the environment's Worker in one request", async () => {
     await run();
 
     expect(core.setFailed).not.toHaveBeenCalled();
     const url =
-      "https://api.cloudflare.com/client/v4/accounts/fixture-account/workers/scripts/fixture-worker-production/secrets";
+      "https://api.cloudflare.com/client/v4/accounts/fixture-account/workers/scripts/fixture-worker-production/secrets-bulk";
     expect(sentSecrets()).toEqual([
-      { url, body: { name: "API_SECRET", text: "super-secret", type: "secret_text" } },
-      { url, body: { name: "PLAIN_VALUE", text: "hello", type: "secret_text" } },
+      {
+        url,
+        body: {
+          secrets: {
+            API_SECRET: { name: "API_SECRET", text: "super-secret", type: "secret_text" },
+            PLAIN_VALUE: { name: "PLAIN_VALUE", text: "hello", type: "secret_text" },
+          },
+        },
+      },
     ]);
     expect(core.setSecret).toHaveBeenCalledWith("super-secret");
     expect(core.setOutput).toHaveBeenCalledWith("worker_name", "fixture-worker-production");
@@ -64,6 +71,15 @@ describe("run", () => {
 
     expect(core.setSecret).not.toHaveBeenCalledWith("info");
     expect(core.info).toHaveBeenCalledWith("Skipped unencrypted keys: LOG_LEVEL");
+  });
+
+  it("skips the API when there are no encrypted keys", async () => {
+    inputs.set("env_file", resolve(FIXTURE_DIR, ".env.plain"));
+
+    await run();
+
+    expect(core.setFailed).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("reads the private key and auth from environment variables", async () => {

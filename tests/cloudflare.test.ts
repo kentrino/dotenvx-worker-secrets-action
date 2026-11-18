@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { putWorkerSecret } from "../src/cloudflare.ts";
+import { putWorkerSecrets } from "../src/cloudflare.ts";
 
 const request = {
   accountId: "account",
   workerName: "api",
-  name: "API_SECRET",
-  text: "value",
+  secrets: { API_SECRET: "value", OTHER: "other" },
 };
 
 function stubFetch(...responses: Response[]) {
@@ -15,31 +14,36 @@ function stubFetch(...responses: Response[]) {
   return fetch;
 }
 
-describe("putWorkerSecret", () => {
+describe("putWorkerSecrets", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
 
-  it("puts a secret with an API token", async () => {
+  it("puts all secrets in one bulk request with an API token", async () => {
     const fetch = stubFetch(new Response("{}"));
 
-    await putWorkerSecret({ ...request, auth: { type: "token", token: "token" } });
+    await putWorkerSecrets({ ...request, auth: { type: "token", token: "token" } });
 
     expect(fetch).toHaveBeenCalledWith(
-      "https://api.cloudflare.com/client/v4/accounts/account/workers/scripts/api/secrets",
+      "https://api.cloudflare.com/client/v4/accounts/account/workers/scripts/api/secrets-bulk",
       {
-        method: "PUT",
+        method: "PATCH",
         headers: { Authorization: "Bearer token", "Content-Type": "application/json" },
-        body: JSON.stringify({ name: "API_SECRET", text: "value", type: "secret_text" }),
+        body: JSON.stringify({
+          secrets: {
+            API_SECRET: { name: "API_SECRET", text: "value", type: "secret_text" },
+            OTHER: { name: "OTHER", text: "other", type: "secret_text" },
+          },
+        }),
       },
     );
   });
 
-  it("puts a secret with a Global API Key", async () => {
+  it("puts secrets with a Global API Key", async () => {
     const fetch = stubFetch(new Response("{}"));
 
-    await putWorkerSecret({
+    await putWorkerSecrets({
       ...request,
       auth: { type: "global-key", key: "key", email: "me@example.com" },
     });
@@ -59,7 +63,7 @@ describe("putWorkerSecret", () => {
       new Response("{}"),
     );
 
-    const promise = putWorkerSecret({ ...request, auth: { type: "token", token: "token" } });
+    const promise = putWorkerSecrets({ ...request, auth: { type: "token", token: "token" } });
     await vi.runAllTimersAsync();
     await promise;
 
@@ -75,8 +79,8 @@ describe("putWorkerSecret", () => {
     );
 
     await expect(
-      putWorkerSecret({ ...request, auth: { type: "token", token: "token" } }),
-    ).rejects.toThrow("Failed to put secret API_SECRET on api: 404 [10007] Worker not found");
+      putWorkerSecrets({ ...request, auth: { type: "token", token: "token" } }),
+    ).rejects.toThrow("Failed to update secrets on api: 404 [10007] Worker not found");
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 });
