@@ -82,21 +82,16 @@ describe("run", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("reads the private key and auth from environment variables", async () => {
+  it("reads the private key and API token from environment variables", async () => {
     inputs.delete("private_key");
     inputs.delete("cloudflare_api_token");
     vi.stubEnv("DOTENV_PRIVATE_KEY_PRD", PRIVATE_KEY);
-    vi.stubEnv("CLOUDFLARE_API_TOKEN", "");
-    vi.stubEnv("CLOUDFLARE_GLOBAL_API_KEY", "global-key");
-    vi.stubEnv("CLOUDFLARE_EMAIL", "me@example.com");
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "env-token");
 
     await run();
 
     expect(core.setFailed).not.toHaveBeenCalled();
-    expect(fetch.mock.calls[0]?.[1]?.headers).toMatchObject({
-      "X-Auth-Key": "global-key",
-      "X-Auth-Email": "me@example.com",
-    });
+    expect(fetch.mock.calls[0]?.[1]?.headers).toMatchObject({ Authorization: "Bearer env-token" });
   });
 
   it("lets cloudflare_account_id override the wrangler config", async () => {
@@ -127,29 +122,14 @@ describe("run", () => {
     expect(core.setOutput).not.toHaveBeenCalled();
   });
 
-  it("fails without credentials", async () => {
+  it("fails without an API token", async () => {
     inputs.delete("cloudflare_api_token");
     vi.stubEnv("CLOUDFLARE_API_TOKEN", "");
-    vi.stubEnv("CLOUDFLARE_GLOBAL_API_KEY", "");
-    vi.stubEnv("CLOUDFLARE_API_KEY", "");
 
     await run();
 
-    expect(core.setFailed).toHaveBeenCalledWith(expect.stringMatching(/^Set cloudflare_api_token/));
+    expect(core.setFailed).toHaveBeenCalledWith("Set cloudflare_api_token or CLOUDFLARE_API_TOKEN");
     expect(fetch).not.toHaveBeenCalled();
-  });
-
-  it("fails when a Global API Key has no email", async () => {
-    inputs.delete("cloudflare_api_token");
-    inputs.set("cloudflare_global_api_key", "global-key");
-    vi.stubEnv("CLOUDFLARE_API_TOKEN", "");
-    vi.stubEnv("CLOUDFLARE_EMAIL", "");
-
-    await run();
-
-    expect(core.setFailed).toHaveBeenCalledWith(
-      "cloudflare_email or CLOUDFLARE_EMAIL is required with a Global API Key",
-    );
   });
 
   it("fails without a private key", async () => {

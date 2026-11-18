@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import * as core from "@actions/core";
 import { decryptEnv, isDotenvPublicKey, isEncrypted, parseEnv } from "@kentrino/dotenvx-lite";
-import { type CloudflareAuth, putWorkerSecrets } from "./cloudflare.ts";
+import { putWorkerSecrets } from "./cloudflare.ts";
 import { findWranglerConfig, readWranglerConfig, resolveWorkerTarget } from "./wrangler-config.ts";
 
 export async function run(): Promise<void> {
@@ -37,9 +37,9 @@ export async function run(): Promise<void> {
     if (core.getBooleanInput("dry_run")) {
       core.info("Dry run: skipped updating secrets");
     } else {
-      const auth = resolveAuth();
+      const apiToken = resolveApiToken();
       if (names.length) {
-        await putWorkerSecrets({ auth, accountId, workerName: target.name, secrets });
+        await putWorkerSecrets({ apiToken, accountId, workerName: target.name, secrets });
         core.info(`Updated ${names.length} secret(s) on ${target.name}`);
       }
     }
@@ -81,25 +81,9 @@ export function privateKeyName(envFile: string): string {
     : "DOTENV_PRIVATE_KEY";
 }
 
-function resolveAuth(): CloudflareAuth {
+function resolveApiToken(): string {
   const token = core.getInput("cloudflare_api_token") || process.env.CLOUDFLARE_API_TOKEN;
-  if (token) {
-    core.setSecret(token);
-    return { type: "token", token };
-  }
-
-  const key =
-    core.getInput("cloudflare_global_api_key") ||
-    process.env.CLOUDFLARE_GLOBAL_API_KEY ||
-    process.env.CLOUDFLARE_API_KEY;
-  const email = core.getInput("cloudflare_email") || process.env.CLOUDFLARE_EMAIL;
-  if (key && email) {
-    core.setSecret(key);
-    return { type: "global-key", key, email };
-  }
-  if (key)
-    throw new Error("cloudflare_email or CLOUDFLARE_EMAIL is required with a Global API Key");
-  throw new Error(
-    "Set cloudflare_api_token (CLOUDFLARE_API_TOKEN) or cloudflare_global_api_key (CLOUDFLARE_GLOBAL_API_KEY) with cloudflare_email",
-  );
+  if (!token) throw new Error("Set cloudflare_api_token or CLOUDFLARE_API_TOKEN");
+  core.setSecret(token);
+  return token;
 }
