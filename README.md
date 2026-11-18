@@ -80,4 +80,4 @@ pnpm install
 vp run ready
 ```
 
-`ready` runs check, knip, test, and build in that order. The action entry point is `dist/index.js`, produced by that build.
+`ready` runs check, knip, test, and build in that order. The action entry point is `dist/index.js`, and that build output is committed.

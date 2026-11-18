@@ -23,6 +23,9 @@ jobs:
       - uses: ./.github/actions/setup
       - run: vp run ready
 
+      - name: Check committed dist is up to date
+        run: git diff --exit-code -- dist
+
       - name: Run the action
         id: action
         uses: ./
