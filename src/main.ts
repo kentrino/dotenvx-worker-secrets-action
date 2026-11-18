@@ -33,19 +33,20 @@ export async function run(): Promise<void> {
     core.info(`Env file: ${envFile}`);
     core.info(`Secrets: ${names.join(", ") || "(none)"}`);
     if (plain.length) core.info(`Skipped unencrypted keys: ${plain.join(", ")}`);
-    core.setOutput("worker_name", target.name);
-    core.setOutput("secret_names", names.join(","));
 
     if (core.getBooleanInput("dry_run")) {
       core.info("Dry run: skipped updating secrets");
-      return;
+    } else {
+      const auth = resolveAuth();
+      if (names.length) {
+        await putWorkerSecrets({ auth, accountId, workerName: target.name, secrets });
+        core.info(`Updated ${names.length} secret(s) on ${target.name}`);
+      }
     }
 
-    const auth = resolveAuth();
-    if (names.length) {
-      await putWorkerSecrets({ auth, accountId, workerName: target.name, secrets });
-      core.info(`Updated ${names.length} secret(s) on ${target.name}`);
-    }
+    // Set outputs only after the update succeeds, so a failed run exposes none.
+    core.setOutput("worker_name", target.name);
+    core.setOutput("secret_names", names.join(","));
   } catch (error) {
     core.setFailed(error instanceof Error ? error.message : String(error));
   }

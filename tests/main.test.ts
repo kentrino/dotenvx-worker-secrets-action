@@ -118,6 +118,15 @@ describe("run", () => {
     expect(core.setOutput).toHaveBeenCalledWith("secret_names", "API_SECRET,PLAIN_VALUE");
   });
 
+  it("sets no outputs when the update fails", async () => {
+    fetch.mockResolvedValue(new Response("{}", { status: 400 }));
+
+    await run();
+
+    expect(core.setFailed).toHaveBeenCalled();
+    expect(core.setOutput).not.toHaveBeenCalled();
+  });
+
   it("fails without credentials", async () => {
     inputs.delete("cloudflare_api_token");
     vi.stubEnv("CLOUDFLARE_API_TOKEN", "");
