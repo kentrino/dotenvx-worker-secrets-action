@@ -35,7 +35,7 @@ inputs:
     description: Cloudflare account ID. Overrides account_id in the wrangler config. Defaults to CLOUDFLARE_ACCOUNT_ID
     required: false
   dry_run:
-    description: Decrypt and resolve the target without calling Cloudflare. No API token is needed
+    description: Decrypt and resolve the target without calling Cloudflare. No Cloudflare credentials are needed
     default: "false"
 
 outputs:

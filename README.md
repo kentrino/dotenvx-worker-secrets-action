@@ -55,7 +55,7 @@ Outputs are `worker_name` and `secret_names`, a comma-separated list of the secr
 
 ## Dry run
 
-`dry_run: true` resolves the Worker and decrypts the env file without calling Cloudflare. It does not need or check a Cloudflare API token, so pull request CI can check the wrangler config and the private key without production credentials.
+`dry_run: true` resolves the Worker and decrypts the env file without calling Cloudflare. It does not need or check Cloudflare credentials (API token or Global API Key), so pull request CI can check the wrangler config and the private key without production credentials.
 
 ## Cloudflare Vite plugin
 
