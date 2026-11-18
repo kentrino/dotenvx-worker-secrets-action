@@ -12,7 +12,7 @@ coverage
 # pnpm content-addressable store
 .pnpm-store/
 
-# Committed with git add -f. Knip skips ignored paths, including the bundle.
+# Build output. Knip skips ignored paths, including the bundle.
 dist
 
 # dotenv environment variable files
