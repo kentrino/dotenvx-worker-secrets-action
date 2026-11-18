@@ -1,5 +1,5 @@
 name: Cloudflare Worker dotenvx
-description: Decrypt a dotenvx env file and put its values as Cloudflare Worker secrets
+description: Decrypt a dotenvx env file and put its encrypted values as Cloudflare Worker secrets
 author: kentrino
 
 branding:
@@ -29,7 +29,7 @@ inputs:
     description: Cloudflare account ID. Overrides account_id in the wrangler config. Defaults to CLOUDFLARE_ACCOUNT_ID
     required: false
   dry_run:
-    description: Decrypt and resolve the target without updating secrets
+    description: Decrypt and resolve the target without calling Cloudflare. No API token is needed
     default: "false"
 
 outputs:

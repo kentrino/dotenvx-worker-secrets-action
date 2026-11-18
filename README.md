@@ -1,6 +1,6 @@
 # cloudflare-worker-dotenvx-action
 
-GitHub Action that decrypts a dotenvx env file and stores each value as a Cloudflare Worker secret. The target Worker comes from the wrangler config.
+GitHub Action that decrypts a dotenvx env file and stores each encrypted value as a Cloudflare Worker secret. The target Worker comes from the wrangler config.
 
 ```yaml
 - uses: actions/checkout@v5
@@ -27,13 +27,47 @@ GitHub Action that decrypts a dotenvx env file and stores each value as a Cloudf
 
 Explicit `wrangler_config` and `env_file` paths resolve against `working_directory`. When `env_file` is omitted, it is looked up next to the wrangler config instead.
 
-The Worker name follows the same rules as wrangler. With `environment`, the action uses `env.<environment>.name`, or `<name>-<environment>` when that name is unset. It fails when `env.<environment>` is missing from the config.
+## How `environment` resolves
+
+One `environment` value picks the Worker, the env file, and the private key. Each can be overridden separately.
+
+| Resolved value | Rule                                                                         | `environment: prd`          | Override        |
+| -------------- | ---------------------------------------------------------------------------- | --------------------------- | --------------- |
+| Worker name    | `env.<environment>.name`, else `<name>-<environment>`                        | `env.prd.name` or `api-prd` | wrangler config |
+| Env file       | `.env.<environment>` next to the wrangler config                             | `.env.prd`                  | `env_file`      |
+| Private key    | `DOTENV_PRIVATE_KEY_<SUFFIX>`, where `<SUFFIX>` comes from the env file name | `DOTENV_PRIVATE_KEY_PRD`    | `private_key`   |
+
+The Worker name follows the same rules as wrangler, and the action fails when `env.<environment>` is missing from the config. The private key name follows the env file, not `environment`. With `environment: production` and `env_file: .env.prd`, the action reads `DOTENV_PRIVATE_KEY_PRD`.
+
+## Secrets
+
+Only values encrypted with dotenvx (`encrypted:...`) become Worker secrets. Plain values such as `LOG_LEVEL=info` are skipped and their key names are logged. Keep non-secret settings in `vars` in the wrangler config.
+
+All secrets go to Cloudflare in one bulk request, which deploys a single new Worker version. The update only creates and overwrites secrets. A key removed from the env file stays on the Worker until you delete it with `wrangler secret delete` or in the dashboard.
+
+A Worker that has never been deployed cannot receive secrets, so run this action after `wrangler deploy`.
 
 Authentication uses a Cloudflare API token with the Workers Scripts Write permission. Global API Key authentication is not supported.
 
-Outputs are `worker_name` and `secret_names`, a comma-separated list of the secret names.
+Outputs are `worker_name` and `secret_names`, a comma-separated list of the secret names. They are set only after the update succeeds or the dry run finishes.
 
-A Worker that has never been deployed cannot receive secrets, so run this action after `wrangler deploy`. With the Cloudflare Vite plugin, set `wrangler_config` to the `wrangler.json` produced by the build and leave `environment` unset.
+## Dry run
+
+`dry_run: true` resolves the Worker and decrypts the env file without calling Cloudflare. It does not need or check a Cloudflare API token, so pull request CI can check the wrangler config and the private key without production credentials.
+
+## Cloudflare Vite plugin
+
+The Vite plugin writes a resolved `wrangler.json` into the build output, with the environment already applied. Point `wrangler_config` at that file and leave `environment` unset. The env file is then no longer next to the config, so set `env_file` explicitly. The private key name comes from it (`DOTENV_PRIVATE_KEY_PRD` below).
+
+```yaml
+- uses: kentrino/cloudflare-worker-dotenvx-action@v0
+  with:
+    working_directory: apps/web
+    wrangler_config: dist/server/wrangler.json
+    env_file: .env.prd
+    private_key: ${{ secrets.DOTENV_PRIVATE_KEY_PRD }}
+    cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+```
 
 ## Development
 
