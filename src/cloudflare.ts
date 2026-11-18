@@ -2,8 +2,12 @@ const API_BASE_URL = "https://api.cloudflare.com/client/v4";
 const MAX_ATTEMPTS = 3;
 const RETRY_BASE_DELAY_MS = 1000;
 
+export type CloudflareAuth =
+  | { type: "token"; token: string }
+  | { type: "global-key"; key: string; email: string };
+
 export interface PutSecretsRequest {
-  apiToken: string;
+  auth: CloudflareAuth;
   accountId: string;
   workerName: string;
   /** Secret values by name. Secrets missing from this map stay unchanged on the Worker. */
@@ -19,14 +23,14 @@ interface CloudflareResponse {
  * https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/secrets/methods/bulk_update/
  */
 export async function putWorkerSecrets(request: PutSecretsRequest): Promise<void> {
-  const { apiToken, accountId, workerName, secrets } = request;
+  const { auth, accountId, workerName, secrets } = request;
   const url = `${API_BASE_URL}/accounts/${encodeURIComponent(accountId)}/workers/scripts/${encodeURIComponent(workerName)}/secrets-bulk`;
   const body = Object.fromEntries(
     Object.entries(secrets).map(([name, text]) => [name, { name, text, type: "secret_text" }]),
   );
   const init: RequestInit = {
     method: "PATCH",
-    headers: { Authorization: `Bearer ${apiToken}`, "Content-Type": "application/json" },
+    headers: { ...authHeaders(auth), "Content-Type": "application/json" },
     body: JSON.stringify({ secrets: body }),
   };
 
@@ -41,6 +45,12 @@ export async function putWorkerSecrets(request: PutSecretsRequest): Promise<void
       `Failed to update secrets on ${workerName}: ${response.status} ${await describeErrors(response)}`,
     );
   }
+}
+
+function authHeaders(auth: CloudflareAuth): Record<string, string> {
+  return auth.type === "token"
+    ? { Authorization: `Bearer ${auth.token}` }
+    : { "X-Auth-Key": auth.key, "X-Auth-Email": auth.email };
 }
 
 function isRetryable(status: number): boolean {

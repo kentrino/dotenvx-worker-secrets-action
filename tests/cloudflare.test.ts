@@ -23,7 +23,7 @@ describe("putWorkerSecrets", () => {
   it("puts all secrets in one bulk request with an API token", async () => {
     const fetch = stubFetch(new Response("{}"));
 
-    await putWorkerSecrets({ ...request, apiToken: "token" });
+    await putWorkerSecrets({ ...request, auth: { type: "token", token: "token" } });
 
     expect(fetch).toHaveBeenCalledWith(
       "https://api.cloudflare.com/client/v4/accounts/account/workers/scripts/api/secrets-bulk",
@@ -40,6 +40,21 @@ describe("putWorkerSecrets", () => {
     );
   });
 
+  it("puts secrets with a Global API Key", async () => {
+    const fetch = stubFetch(new Response("{}"));
+
+    await putWorkerSecrets({
+      ...request,
+      auth: { type: "global-key", key: "key", email: "me@example.com" },
+    });
+
+    expect(fetch.mock.calls[0]?.[1]?.headers).toEqual({
+      "X-Auth-Key": "key",
+      "X-Auth-Email": "me@example.com",
+      "Content-Type": "application/json",
+    });
+  });
+
   it("retries rate limits and server errors", async () => {
     vi.useFakeTimers();
     const fetch = stubFetch(
@@ -48,7 +63,7 @@ describe("putWorkerSecrets", () => {
       new Response("{}"),
     );
 
-    const promise = putWorkerSecrets({ ...request, apiToken: "token" });
+    const promise = putWorkerSecrets({ ...request, auth: { type: "token", token: "token" } });
     await vi.runAllTimersAsync();
     await promise;
 
@@ -63,9 +78,9 @@ describe("putWorkerSecrets", () => {
       ),
     );
 
-    await expect(putWorkerSecrets({ ...request, apiToken: "token" })).rejects.toThrow(
-      "Failed to update secrets on api: 404 [10007] Worker not found",
-    );
+    await expect(
+      putWorkerSecrets({ ...request, auth: { type: "token", token: "token" } }),
+    ).rejects.toThrow("Failed to update secrets on api: 404 [10007] Worker not found");
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

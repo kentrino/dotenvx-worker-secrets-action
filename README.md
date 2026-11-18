@@ -14,16 +14,18 @@ GitHub Action that decrypts a dotenvx env file and stores each encrypted value a
 
 ## Inputs
 
-| Input                   | Default                                                                                 |
-| ----------------------- | --------------------------------------------------------------------------------------- |
-| `working_directory`     | `.`                                                                                     |
-| `wrangler_config`       | `wrangler.json`, `wrangler.jsonc`, or `wrangler.toml` in `working_directory`            |
-| `environment`           | unset (use the top-level Worker)                                                        |
-| `env_file`              | `.env.<environment>` next to the wrangler config, or `.env` when `environment` is unset |
-| `private_key`           | `DOTENV_PRIVATE_KEY_<SUFFIX>` derived from the env file name                            |
-| `cloudflare_api_token`  | `CLOUDFLARE_API_TOKEN`                                                                  |
-| `cloudflare_account_id` | `CLOUDFLARE_ACCOUNT_ID`, then `account_id` in the wrangler config                       |
-| `dry_run`               | `false`                                                                                 |
+| Input                       | Default                                                                                 |
+| --------------------------- | --------------------------------------------------------------------------------------- |
+| `working_directory`         | `.`                                                                                     |
+| `wrangler_config`           | `wrangler.json`, `wrangler.jsonc`, or `wrangler.toml` in `working_directory`            |
+| `environment`               | unset (use the top-level Worker)                                                        |
+| `env_file`                  | `.env.<environment>` next to the wrangler config, or `.env` when `environment` is unset |
+| `private_key`               | `DOTENV_PRIVATE_KEY_<SUFFIX>` derived from the env file name                            |
+| `cloudflare_api_token`      | `CLOUDFLARE_API_TOKEN`                                                                  |
+| `cloudflare_global_api_key` | `CLOUDFLARE_API_KEY`                                                                    |
+| `cloudflare_email`          | `CLOUDFLARE_EMAIL`                                                                      |
+| `cloudflare_account_id`     | `CLOUDFLARE_ACCOUNT_ID`, then `account_id` in the wrangler config                       |
+| `dry_run`                   | `false`                                                                                 |
 
 Explicit `wrangler_config` and `env_file` paths resolve against `working_directory`. When `env_file` is omitted, it is looked up next to the wrangler config instead.
 
@@ -47,7 +49,7 @@ All secrets go to Cloudflare in one bulk request, which deploys a single new Wor
 
 A Worker that has never been deployed cannot receive secrets, so run this action after `wrangler deploy`.
 
-Authentication uses a Cloudflare API token with the Workers Scripts Write permission. Global API Key authentication is not supported.
+Authentication prefers an API token with the Workers Scripts Write permission. Without a token, it uses a Global API Key together with the account email. The environment variables match wrangler (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_API_KEY`, `CLOUDFLARE_EMAIL`), and the log shows which method was used.
 
 Outputs are `worker_name` and `secret_names`, a comma-separated list of the secret names. They are set only after the update succeeds or the dry run finishes.
 

@@ -92,6 +92,38 @@ describe("run", () => {
 
     expect(core.setFailed).not.toHaveBeenCalled();
     expect(fetch.mock.calls[0]?.[1]?.headers).toMatchObject({ Authorization: "Bearer env-token" });
+    expect(core.info).toHaveBeenCalledWith("Auth: API token");
+  });
+
+  it("uses a Global API Key from wrangler's environment variables", async () => {
+    inputs.delete("cloudflare_api_token");
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "");
+    vi.stubEnv("CLOUDFLARE_API_KEY", "global-key");
+    vi.stubEnv("CLOUDFLARE_EMAIL", "me@example.com");
+
+    await run();
+
+    expect(core.setFailed).not.toHaveBeenCalled();
+    expect(fetch.mock.calls[0]?.[1]?.headers).toMatchObject({
+      "X-Auth-Key": "global-key",
+      "X-Auth-Email": "me@example.com",
+    });
+    expect(core.setSecret).toHaveBeenCalledWith("global-key");
+    expect(core.info).toHaveBeenCalledWith("Auth: Global API Key");
+  });
+
+  it("fails when a Global API Key has no email", async () => {
+    inputs.delete("cloudflare_api_token");
+    inputs.set("cloudflare_global_api_key", "global-key");
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "");
+    vi.stubEnv("CLOUDFLARE_EMAIL", "");
+
+    await run();
+
+    expect(core.setFailed).toHaveBeenCalledWith(
+      "Set cloudflare_email or CLOUDFLARE_EMAIL with a Global API Key",
+    );
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("resolves explicit paths against working_directory", async () => {
@@ -143,13 +175,14 @@ describe("run", () => {
     expect(core.setOutput).not.toHaveBeenCalled();
   });
 
-  it("fails without an API token", async () => {
+  it("fails without credentials", async () => {
     inputs.delete("cloudflare_api_token");
     vi.stubEnv("CLOUDFLARE_API_TOKEN", "");
+    vi.stubEnv("CLOUDFLARE_API_KEY", "");
 
     await run();
 
-    expect(core.setFailed).toHaveBeenCalledWith("Set cloudflare_api_token or CLOUDFLARE_API_TOKEN");
+    expect(core.setFailed).toHaveBeenCalledWith(expect.stringMatching(/^Set cloudflare_api_token/));
     expect(fetch).not.toHaveBeenCalled();
   });
 

@@ -25,6 +25,12 @@ inputs:
   cloudflare_api_token:
     description: Cloudflare API token. Defaults to CLOUDFLARE_API_TOKEN
     required: false
+  cloudflare_global_api_key:
+    description: Cloudflare Global API Key, used when no API token is set. Defaults to CLOUDFLARE_API_KEY
+    required: false
+  cloudflare_email:
+    description: Cloudflare account email for the Global API Key. Defaults to CLOUDFLARE_EMAIL
+    required: false
   cloudflare_account_id:
     description: Cloudflare account ID. Overrides account_id in the wrangler config. Defaults to CLOUDFLARE_ACCOUNT_ID
     required: false
