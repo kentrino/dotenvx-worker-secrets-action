@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import * as core from "@actions/core";
-import { decryptEnv, parseEnv } from "@kentrino/dotenvx-lite";
+import { decryptEnv, isDotenvPublicKey, isEncrypted, parseEnv } from "@kentrino/dotenvx-lite";
 import { type CloudflareAuth, putWorkerSecret } from "./cloudflare.ts";
 import { findWranglerConfig, readWranglerConfig, resolveWorkerTarget } from "./wrangler-config.ts";
 
@@ -23,14 +23,16 @@ export async function run(): Promise<void> {
     const envFile = core.getInput("env_file")
       ? resolve(core.getInput("env_file"))
       : resolve(dirname(configPath), environment ? `.env.${environment}` : ".env");
+    const { encrypted, plain } = splitEncrypted(parseEnv(await readFile(envFile, "utf8")));
     const privateKey = resolvePrivateKey(envFile);
-    const secrets = decryptEnv(parseEnv(await readFile(envFile, "utf8")), privateKey);
+    const secrets = decryptEnv(encrypted, privateKey);
     for (const value of Object.values(secrets)) core.setSecret(value);
 
     const names = Object.keys(secrets);
     core.info(`Worker: ${target.name} (account ${accountId})`);
     core.info(`Env file: ${envFile}`);
     core.info(`Secrets: ${names.join(", ") || "(none)"}`);
+    if (plain.length) core.info(`Skipped unencrypted keys: ${plain.join(", ")}`);
     core.setOutput("worker_name", target.name);
     core.setOutput("secret_names", names.join(","));
 
@@ -47,6 +49,20 @@ export async function run(): Promise<void> {
   } catch (error) {
     core.setFailed(error instanceof Error ? error.message : String(error));
   }
+}
+
+function splitEncrypted(parsed: Record<string, string>): {
+  encrypted: Record<string, string>;
+  plain: string[];
+} {
+  // A null prototype keeps a key such as __proto__ an ordinary entry.
+  const encrypted: Record<string, string> = Object.create(null);
+  const plain: string[] = [];
+  for (const [key, value] of Object.entries(parsed)) {
+    if (isEncrypted(value)) encrypted[key] = value;
+    else if (!isDotenvPublicKey(key)) plain.push(key);
+  }
+  return { encrypted, plain };
 }
 
 function resolvePrivateKey(envFile: string): string {

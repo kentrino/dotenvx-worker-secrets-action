@@ -59,6 +59,13 @@ describe("run", () => {
     expect(core.setOutput).toHaveBeenCalledWith("secret_names", "API_SECRET,PLAIN_VALUE");
   });
 
+  it("skips unencrypted keys without masking them", async () => {
+    await run();
+
+    expect(core.setSecret).not.toHaveBeenCalledWith("info");
+    expect(core.info).toHaveBeenCalledWith("Skipped unencrypted keys: LOG_LEVEL");
+  });
+
   it("reads the private key and auth from environment variables", async () => {
     inputs.delete("private_key");
     inputs.delete("cloudflare_api_token");
