@@ -1,8 +1,8 @@
 {
-  "name": "cloudflare-worker-dotenvx-action",
+  "name": "dotenvx-worker-secrets-action",
   "version": "0.0.0",
   "private": true,
-  "description": "GitHub Action for dotenvx env values on a Cloudflare Worker.",
+  "description": "Decrypt a dotenvx env file and put its encrypted values as Cloudflare Worker secrets.",
   "license": "MIT",
   "author": "Kento Haneda",
   "type": "module",

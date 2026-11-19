@@ -1,10 +1,10 @@
-# cloudflare-worker-dotenvx-action
+# dotenvx-worker-secrets-action
 
 GitHub Action that decrypts a dotenvx env file and stores each encrypted value as a Cloudflare Worker secret. The target Worker comes from the wrangler config.
 
 ```yaml
 - uses: actions/checkout@v5
-- uses: kentrino/cloudflare-worker-dotenvx-action@v0
+- uses: kentrino/dotenvx-worker-secrets-action@v0
   with:
     wrangler_config: apps/api/wrangler.jsonc
     environment: prd
@@ -62,7 +62,7 @@ Outputs are `worker_name` and `secret_names`, a comma-separated list of the secr
 The Vite plugin writes a resolved `wrangler.json` into the build output, with the environment already applied. Point `wrangler_config` at that file and leave `environment` unset. The env file is then no longer next to the config, so set `env_file` explicitly. The private key name comes from it (`DOTENV_PRIVATE_KEY_PRD` below).
 
 ```yaml
-- uses: kentrino/cloudflare-worker-dotenvx-action@v0
+- uses: kentrino/dotenvx-worker-secrets-action@v0
   with:
     working_directory: apps/web
     wrangler_config: dist/server/wrangler.json
