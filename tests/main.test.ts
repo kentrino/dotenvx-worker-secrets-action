@@ -11,7 +11,7 @@ const core = vi.hoisted(() => ({
   setSecret: vi.fn(),
 }));
 
-vi.mock("@actions/core", () => core);
+vi.mock("../src/github-actions-core/index.ts", () => core);
 
 import { privateKeyName, run } from "../src/main.ts";
 

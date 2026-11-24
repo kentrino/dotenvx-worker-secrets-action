@@ -1,8 +1,7 @@
 catalogMode: prefer
 
 catalog:
-  "@actions/core": ^3.0.0
-  "@kentrino/dotenvx-lite": ^0.1.0
+  "@kentrino/dotenvx-lite": ^0.2.0
   "@types/node": ^24
   jsonc-parser: ^3.3.1
   knip: ^6.32.0
@@ -25,4 +24,4 @@ peerDependencyRules:
     vitest: "*"
 
 minimumReleaseAgeExclude:
-  - "@kentrino/dotenvx-lite@0.1.0"
+  - "@kentrino/dotenvx-lite@0.2.0"

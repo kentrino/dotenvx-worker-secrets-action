@@ -18,7 +18,7 @@ export default defineConfig({
     dts: false,
     format: ["esm"],
     platform: "node",
-    sourcemap: true,
+    sourcemap: false,
     fixedExtension: false,
     deps: {
       alwaysBundle: [/.*/],

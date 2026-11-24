@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
-import * as core from "@actions/core";
+import * as core from "./github-actions-core/index.ts";
 import { decryptEnv, isDotenvPublicKey, isEncrypted, parseEnv } from "@kentrino/dotenvx-lite";
 import { type CloudflareAuth, putWorkerSecrets } from "./cloudflare.ts";
 import { findWranglerConfig, readWranglerConfig, resolveWorkerTarget } from "./wrangler-config.ts";
