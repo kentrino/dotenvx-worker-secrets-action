@@ -12,13 +12,13 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/create-github-app-token@v3
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app-token
         with:
           app-id: ${{ vars.KENTRINO_BOT_APP_ID }}
           private-key: ${{ secrets.KENTRINO_BOT_PRIVATE_KEY }}
 
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4.4.1
         id: release
         with:
           token: ${{ steps.app-token.outputs.token }}
@@ -30,10 +30,15 @@ jobs:
 
       - name: Update major and minor tags
         if: ${{ steps.release.outputs.release_created }}
+        env:
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          APP_ID: ${{ vars.KENTRINO_BOT_APP_ID }}
+          MAJOR: ${{ steps.release.outputs.major }}
+          MINOR: ${{ steps.release.outputs.minor }}
         run: |
-          git config user.name "${{ steps.app-token.outputs.app-slug }}[bot]"
-          git config user.email "${{ vars.KENTRINO_BOT_APP_ID }}+${{ steps.app-token.outputs.app-slug }}[bot]@users.noreply.github.com"
-          git tag -f "v${{ steps.release.outputs.major }}"
-          git tag -f "v${{ steps.release.outputs.major }}.${{ steps.release.outputs.minor }}"
-          git push origin "v${{ steps.release.outputs.major }}" --force
-          git push origin "v${{ steps.release.outputs.major }}.${{ steps.release.outputs.minor }}" --force
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${APP_ID}+${APP_SLUG}[bot]@users.noreply.github.com"
+          git tag -f "v${MAJOR}"
+          git tag -f "v${MAJOR}.${MINOR}"
+          git push origin "v${MAJOR}" --force
+          git push origin "v${MAJOR}.${MINOR}" --force
