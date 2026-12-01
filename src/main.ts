@@ -1,7 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import * as core from "./github-actions-core/index.ts";
-import { decryptEnv, isDotenvPublicKey, isEncrypted, parseEnv } from "@kentrino/dotenvx-lite";
+import {
+  DecryptError,
+  decryptEnv,
+  isDotenvPublicKey,
+  isEncrypted,
+  parseEnv,
+} from "@kentrino/dotenvx-lite";
 import { type CloudflareAuth, putWorkerSecrets } from "./cloudflare.ts";
 import { findWranglerConfig, readWranglerConfig, resolveWorkerTarget } from "./wrangler-config.ts";
 
@@ -29,7 +35,7 @@ export async function run(): Promise<void> {
       : resolve(dirname(configPath), environment ? `.env.${environment}` : ".env");
     const { encrypted, plain } = splitEncrypted(parseEnv(await readFile(envFile, "utf8")));
     const privateKey = resolvePrivateKey(envFile);
-    const secrets = decryptEnv(encrypted, privateKey);
+    const secrets = decryptSecrets(envFile, encrypted, privateKey);
     for (const value of Object.values(secrets)) core.setSecret(value);
 
     const names = Object.keys(secrets);
@@ -68,6 +74,24 @@ function splitEncrypted(parsed: Record<string, string>): {
     else if (!isDotenvPublicKey(key)) plain.push(key);
   }
   return { encrypted, plain };
+}
+
+function decryptSecrets(
+  envFile: string,
+  encrypted: Record<string, string>,
+  privateKey: string,
+): Record<string, string> {
+  try {
+    return decryptEnv(encrypted, privateKey);
+  } catch (error) {
+    if (error instanceof DecryptError) {
+      throw new Error(
+        `Could not decrypt ${envFile} with ${privateKeyName(envFile)}: ${error.message}`,
+        { cause: error },
+      );
+    }
+    throw error;
+  }
 }
 
 function resolvePrivateKey(envFile: string): string {

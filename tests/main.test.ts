@@ -194,6 +194,20 @@ describe("run", () => {
 
     expect(core.setFailed).toHaveBeenCalledWith("Set private_key or DOTENV_PRIVATE_KEY_PRD");
   });
+
+  it("names the env file and private key when decryption fails", async () => {
+    const privateKey = "11".repeat(32);
+    inputs.set("private_key", privateKey);
+
+    await run();
+
+    const envFile = resolve(FIXTURE_DIR, ".env.prd");
+    expect(core.setFailed).toHaveBeenCalledWith(
+      `Could not decrypt ${envFile} with DOTENV_PRIVATE_KEY_PRD: [WRONG_PRIVATE_KEY] could not decrypt using private key`,
+    );
+    expect(String(core.setFailed.mock.calls[0]?.[0])).not.toContain(privateKey);
+    expect(core.setOutput).not.toHaveBeenCalled();
+  });
 });
 
 describe("privateKeyName", () => {

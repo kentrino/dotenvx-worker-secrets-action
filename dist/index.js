@@ -1896,8 +1896,7 @@ async function run() {
 		if (!accountId) throw new Error("Set account_id in wrangler config, cloudflare_account_id, or CLOUDFLARE_ACCOUNT_ID");
 		const envFile = getInput("env_file") ? resolve(workingDirectory, getInput("env_file")) : resolve(dirname(configPath), environment ? `.env.${environment}` : ".env");
 		const { encrypted, plain } = splitEncrypted(parseEnv(await readFile(envFile, "utf8")));
-		const privateKey = resolvePrivateKey(envFile);
-		const secrets = decryptEnv(encrypted, privateKey);
+		const secrets = decryptSecrets(envFile, encrypted, resolvePrivateKey(envFile));
 		for (const value of Object.values(secrets)) setSecret(value);
 		const names = Object.keys(secrets);
 		info(`Worker: ${target.name} (account ${accountId})`);
@@ -1932,6 +1931,14 @@ function splitEncrypted(parsed) {
 		encrypted,
 		plain
 	};
+}
+function decryptSecrets(envFile, encrypted, privateKey) {
+	try {
+		return decryptEnv(encrypted, privateKey);
+	} catch (error) {
+		if (error instanceof DecryptError) throw new Error(`Could not decrypt ${envFile} with ${privateKeyName(envFile)}: ${error.message}`, { cause: error });
+		throw error;
+	}
 }
 function resolvePrivateKey(envFile) {
 	const keyName = privateKeyName(envFile);
