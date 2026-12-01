@@ -1,6 +1,7 @@
 const API_BASE_URL = "https://api.cloudflare.com/client/v4";
 const MAX_ATTEMPTS = 3;
 const RETRY_BASE_DELAY_MS = 1000;
+const REQUEST_TIMEOUT_MS = 60_000;
 
 export type CloudflareAuth =
   | { type: "token"; token: string }
@@ -35,16 +36,35 @@ export async function putWorkerSecrets(request: PutSecretsRequest): Promise<void
   };
 
   for (let attempt = 1; ; attempt++) {
-    const response = await fetch(url, init);
-    if (response.ok) return;
-    if (attempt < MAX_ATTEMPTS && isRetryable(response.status)) {
-      await sleep(RETRY_BASE_DELAY_MS * 2 ** (attempt - 1));
-      continue;
+    try {
+      const response = await fetch(url, {
+        ...init,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (response.ok) return;
+      if (attempt < MAX_ATTEMPTS && isRetryable(response.status)) {
+        await sleep(retryDelay(attempt));
+        continue;
+      }
+      throw new CloudflareRequestError(
+        `Failed to update secrets on ${workerName}: ${response.status} ${await describeErrors(response)}`,
+      );
+    } catch (error) {
+      if (error instanceof CloudflareRequestError) throw error;
+      if (attempt < MAX_ATTEMPTS) {
+        await sleep(retryDelay(attempt));
+        continue;
+      }
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new Error(`Failed to update secrets on ${workerName}: ${detail}`, {
+        cause: error instanceof Error ? error : undefined,
+      });
     }
-    throw new Error(
-      `Failed to update secrets on ${workerName}: ${response.status} ${await describeErrors(response)}`,
-    );
   }
+}
+
+function retryDelay(attempt: number): number {
+  return RETRY_BASE_DELAY_MS * 2 ** (attempt - 1);
 }
 
 function authHeaders(auth: CloudflareAuth): Record<string, string> {
@@ -71,3 +91,5 @@ async function describeErrors(response: Response): Promise<string> {
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+class CloudflareRequestError extends Error {}

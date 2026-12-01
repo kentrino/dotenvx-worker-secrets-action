@@ -212,6 +212,7 @@ const decryptEnv = createDecryptEnv(createDecrypt(decryptRawNode));
 const API_BASE_URL = "https://api.cloudflare.com/client/v4";
 const MAX_ATTEMPTS = 3;
 const RETRY_BASE_DELAY_MS = 1e3;
+const REQUEST_TIMEOUT_MS = 6e4;
 /**
 * Creates or updates secrets in one request, which deploys a single new Worker version.
 * https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/secrets/methods/bulk_update/
@@ -232,15 +233,29 @@ async function putWorkerSecrets(request) {
 		},
 		body: JSON.stringify({ secrets: body })
 	};
-	for (let attempt = 1;; attempt++) {
-		const response = await fetch(url, init);
+	for (let attempt = 1;; attempt++) try {
+		const response = await fetch(url, {
+			...init,
+			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+		});
 		if (response.ok) return;
 		if (attempt < MAX_ATTEMPTS && isRetryable(response.status)) {
-			await sleep(RETRY_BASE_DELAY_MS * 2 ** (attempt - 1));
+			await sleep(retryDelay(attempt));
 			continue;
 		}
-		throw new Error(`Failed to update secrets on ${workerName}: ${response.status} ${await describeErrors(response)}`);
+		throw new CloudflareRequestError(`Failed to update secrets on ${workerName}: ${response.status} ${await describeErrors(response)}`);
+	} catch (error) {
+		if (error instanceof CloudflareRequestError) throw error;
+		if (attempt < MAX_ATTEMPTS) {
+			await sleep(retryDelay(attempt));
+			continue;
+		}
+		const detail = error instanceof Error ? error.message : String(error);
+		throw new Error(`Failed to update secrets on ${workerName}: ${detail}`, { cause: error instanceof Error ? error : void 0 });
 	}
+}
+function retryDelay(attempt) {
+	return RETRY_BASE_DELAY_MS * 2 ** (attempt - 1);
 }
 function authHeaders(auth) {
 	return auth.type === "token" ? { Authorization: `Bearer ${auth.token}` } : {
@@ -262,6 +277,7 @@ async function describeErrors(response) {
 function sleep(ms) {
 	return new Promise((resolve) => setTimeout(resolve, ms));
 }
+var CloudflareRequestError = class extends Error {};
 //#endregion
 //#region node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/scanner.js
 /**
