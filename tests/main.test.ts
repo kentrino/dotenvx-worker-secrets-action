@@ -1,4 +1,6 @@
-import { resolve } from "node:path";
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const inputs = vi.hoisted(() => new Map<string, string>());
@@ -156,6 +158,34 @@ describe("run", () => {
     await run();
 
     expect(fetch.mock.calls[0]?.[0] as string).toContain("/accounts/override-account/");
+  });
+
+  it("prefers account_id in the wrangler config over CLOUDFLARE_ACCOUNT_ID", async () => {
+    vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "env-account");
+
+    await run();
+
+    expect(core.setFailed).not.toHaveBeenCalled();
+    expect(fetch.mock.calls[0]?.[0] as string).toContain("/accounts/fixture-account/");
+  });
+
+  it("uses CLOUDFLARE_ACCOUNT_ID when the wrangler config has no account_id", async () => {
+    const configPath = join(await mkdtemp(join(tmpdir(), "account-id-")), "wrangler.jsonc");
+    await writeFile(
+      configPath,
+      JSON.stringify({
+        name: "fixture-worker",
+        env: { prd: { name: "fixture-worker-production" } },
+      }),
+    );
+    inputs.set("wrangler_config", configPath);
+    inputs.set("env_file", resolve(FIXTURE_DIR, ".env.prd"));
+    vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "env-account");
+
+    await run();
+
+    expect(core.setFailed).not.toHaveBeenCalled();
+    expect(fetch.mock.calls[0]?.[0] as string).toContain("/accounts/env-account/");
   });
 
   it("skips the API in dry run", async () => {

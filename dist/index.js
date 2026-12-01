@@ -1892,7 +1892,7 @@ async function run() {
 		const configPath = resolve(workingDirectory, getInput("wrangler_config") || findWranglerConfig(workingDirectory));
 		const environment = getInput("environment") || void 0;
 		const target = resolveWorkerTarget(await readWranglerConfig(configPath), environment);
-		const accountId = getInput("cloudflare_account_id") || process.env.CLOUDFLARE_ACCOUNT_ID || target.accountId;
+		const accountId = getInput("cloudflare_account_id") || target.accountId || process.env.CLOUDFLARE_ACCOUNT_ID;
 		if (!accountId) throw new Error("Set account_id in wrangler config, cloudflare_account_id, or CLOUDFLARE_ACCOUNT_ID");
 		const envFile = getInput("env_file") ? resolve(workingDirectory, getInput("env_file")) : resolve(dirname(configPath), environment ? `.env.${environment}` : ".env");
 		const { encrypted, plain } = splitEncrypted(parseEnv(await readFile(envFile, "utf8")));

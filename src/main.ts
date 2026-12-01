@@ -20,10 +20,11 @@ export async function run(): Promise<void> {
     );
     const environment = core.getInput("environment") || undefined;
     const target = resolveWorkerTarget(await readWranglerConfig(configPath), environment);
+    // Same order as wrangler: the input overrides, then config account_id, then the env var.
     const accountId =
       core.getInput("cloudflare_account_id") ||
-      process.env.CLOUDFLARE_ACCOUNT_ID ||
-      target.accountId;
+      target.accountId ||
+      process.env.CLOUDFLARE_ACCOUNT_ID;
     if (!accountId) {
       throw new Error(
         "Set account_id in wrangler config, cloudflare_account_id, or CLOUDFLARE_ACCOUNT_ID",

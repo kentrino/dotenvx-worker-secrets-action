@@ -24,7 +24,7 @@ GitHub Action that decrypts a dotenvx env file and stores each encrypted value a
 | `cloudflare_api_token`      | `CLOUDFLARE_API_TOKEN`                                                                  |
 | `cloudflare_global_api_key` | `CLOUDFLARE_API_KEY`                                                                    |
 | `cloudflare_email`          | `CLOUDFLARE_EMAIL`                                                                      |
-| `cloudflare_account_id`     | `CLOUDFLARE_ACCOUNT_ID`, then `account_id` in the wrangler config                       |
+| `cloudflare_account_id`     | `account_id` in the wrangler config, then `CLOUDFLARE_ACCOUNT_ID`                       |
 | `dry_run`                   | `false`                                                                                 |
 
 Explicit `wrangler_config` and `env_file` paths resolve against `working_directory`. When `env_file` is omitted, it is looked up next to the wrangler config instead.

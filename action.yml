@@ -32,7 +32,7 @@ inputs:
     description: Cloudflare account email for the Global API Key. Defaults to CLOUDFLARE_EMAIL
     required: false
   cloudflare_account_id:
-    description: Cloudflare account ID. Overrides account_id in the wrangler config. Defaults to CLOUDFLARE_ACCOUNT_ID
+    description: Cloudflare account ID. Overrides account_id in the wrangler config. When unset, uses account_id from the wrangler config, then CLOUDFLARE_ACCOUNT_ID
     required: false
   dry_run:
     description: Decrypt and resolve the target without calling Cloudflare. No Cloudflare credentials are needed
