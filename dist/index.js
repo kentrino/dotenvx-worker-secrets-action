@@ -1896,7 +1896,7 @@ async function run() {
 		if (!accountId) throw new Error("Set account_id in wrangler config, cloudflare_account_id, or CLOUDFLARE_ACCOUNT_ID");
 		const envFile = getInput("env_file") ? resolve(workingDirectory, getInput("env_file")) : resolve(dirname(configPath), environment ? `.env.${environment}` : ".env");
 		const { encrypted, plain } = splitEncrypted(parseEnv(await readFile(envFile, "utf8")));
-		const secrets = decryptSecrets(envFile, encrypted, resolvePrivateKey(envFile));
+		const secrets = Object.keys(encrypted).length ? decryptSecrets(envFile, encrypted, resolvePrivateKey(envFile)) : {};
 		for (const value of Object.values(secrets)) setSecret(value);
 		const names = Object.keys(secrets);
 		info(`Worker: ${target.name} (account ${accountId})`);

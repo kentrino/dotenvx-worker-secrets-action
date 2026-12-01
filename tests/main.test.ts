@@ -73,13 +73,16 @@ describe("run", () => {
     expect(core.info).toHaveBeenCalledWith("Skipped unencrypted keys: LOG_LEVEL");
   });
 
-  it("skips the API when there are no encrypted keys", async () => {
+  it("skips the private key and the API when nothing is encrypted", async () => {
     inputs.set("env_file", resolve(FIXTURE_DIR, ".env.plain"));
+    inputs.delete("private_key");
+    vi.stubEnv("DOTENV_PRIVATE_KEY_PLAIN", "");
 
     await run();
 
     expect(core.setFailed).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
+    expect(core.setOutput).toHaveBeenCalledWith("secret_names", "");
   });
 
   it("reads the private key and API token from environment variables", async () => {

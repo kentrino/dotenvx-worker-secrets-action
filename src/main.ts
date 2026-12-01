@@ -34,8 +34,9 @@ export async function run(): Promise<void> {
       ? resolve(workingDirectory, core.getInput("env_file"))
       : resolve(dirname(configPath), environment ? `.env.${environment}` : ".env");
     const { encrypted, plain } = splitEncrypted(parseEnv(await readFile(envFile, "utf8")));
-    const privateKey = resolvePrivateKey(envFile);
-    const secrets = decryptSecrets(envFile, encrypted, privateKey);
+    const secrets = Object.keys(encrypted).length
+      ? decryptSecrets(envFile, encrypted, resolvePrivateKey(envFile))
+      : {};
     for (const value of Object.values(secrets)) core.setSecret(value);
 
     const names = Object.keys(secrets);
