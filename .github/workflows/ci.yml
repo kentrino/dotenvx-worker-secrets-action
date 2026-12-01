@@ -24,7 +24,9 @@ jobs:
       - run: vp run ready
 
       - name: Check committed dist is up to date
-        run: git diff --exit-code -- dist
+        run: |
+          git add --force --all -- dist
+          git diff --cached --exit-code -- dist
 
       - name: Run the action
         id: action
