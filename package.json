@@ -1,6 +1,6 @@
 {
   "name": "dotenvx-worker-secrets-action",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Decrypt a dotenvx env file and put its encrypted values as Cloudflare Worker secrets.",
   "license": "MIT",
